@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Frozen Reading Adventure</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Nunito', sans-serif; min-height: 100vh; overflow-x: hidden;
+    background: linear-gradient(180deg, #0a0e2a 0%, #1a1a4e 30%, #2d1b69 60%, #1a3a5c 100%);
+    color: #fff; user-select: none;
+  }
+  .snowflakes { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: hidden; }
+  .snowflake { position: absolute; top: -20px; color: #fff; font-size: 1.2em; opacity: 0.7; animation: fall linear infinite; }
+  @keyframes fall { 0% { transform: translateY(-20px) rotate(0deg); opacity: 0.8; } 100% { transform: translateY(105vh) rotate(360deg); opacity: 0.2; } }
+  .aurora {
+    position: fixed; top: 0; left: 0; width: 100%; height: 40%; pointer-events: none; z-index: 0;
+    background: radial-gradient(ellipse at 30% 0%, rgba(100,200,255,0.15) 0%, transparent 60%), radial-gradient(ellipse at 70% 0%, rgba(180,100,255,0.1) 0%, transparent 50%);
+    animation: auroraPulse 8s ease-in-out infinite alternate;
+  }
+  @keyframes auroraPulse { 0% { opacity: 0.6; } 100% { opacity: 1; } }
+  .app-container { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 16px; }
+
+  /* TITLE */
+  .title-screen { text-align: center; animation: fadeIn 1s ease; }
+  .title-screen h1 {
+    font-family: 'Fredoka One', cursive; font-size: clamp(2.5rem, 6vw, 4.5rem);
+    background: linear-gradient(180deg, #b8e6ff 0%, #7ec8e3 40%, #a78bfa 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 20px rgba(120,200,255,0.5)); margin-bottom: 10px;
+  }
+  .title-screen .subtitle { font-size: clamp(1rem, 2.5vw, 1.4rem); color: #b8d4e3; margin-bottom: 40px; font-weight: 600; }
+  .characters-row { display: flex; justify-content: center; gap: 30px; margin-bottom: 40px; }
+  .character-circle {
+    width: clamp(100px, 20vw, 160px); height: clamp(100px, 20vw, 160px); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: clamp(50px, 10vw, 80px);
+    box-shadow: 0 0 30px rgba(120,200,255,0.3), inset 0 0 20px rgba(255,255,255,0.1);
+    animation: float 3s ease-in-out infinite; position: relative; overflow: hidden;
+  }
+  .elsa-circle { background: linear-gradient(135deg, #a8d8ea, #7ec8e3, #b8e6ff); }
+  .anna-circle { background: linear-gradient(135deg, #c9a7eb, #e8a0bf, #f0c4d0); animation-delay: 1.5s; }
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+  .start-btn {
+    font-family: 'Fredoka One', cursive; font-size: clamp(1.3rem, 3vw, 1.8rem);
+    padding: 18px 50px; border: none; border-radius: 50px; cursor: pointer;
+    background: linear-gradient(135deg, #7ec8e3, #a78bfa); color: #fff;
+    box-shadow: 0 8px 30px rgba(120,180,255,0.4); transition: all 0.3s ease;
+  }
+  .start-btn:hover { transform: scale(1.08); box-shadow: 0 12px 40px rgba(120,180,255,0.6); }
+
+  /* GAME */
+  .game-screen { display: none; text-align: center; width: 100%; max-width: 850px; animation: fadeIn 0.6s ease; }
+  .top-bar { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 12px; padding: 0 10px; }
+  .level-badge {
+    font-family: 'Fredoka One', cursive; font-size: 1rem;
+    background: linear-gradient(135deg, rgba(120,200,227,0.25), rgba(167,139,250,0.25));
+    border: 2px solid rgba(184,230,255,0.3); border-radius: 20px; padding: 6px 16px;
+  }
+  .star-count { font-size: 1.2rem; }
+  .star-count span { color: #ffd700; }
+  .progress-track { width: 100%; height: 10px; background: rgba(255,255,255,0.1); border-radius: 6px; margin-bottom: 16px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 6px; background: linear-gradient(90deg, #7ec8e3, #a78bfa, #e8a0bf); transition: width 0.6s ease; }
+
+  /* SCENE */
+  .scene-container {
+    position: relative; background: linear-gradient(180deg, rgba(20,20,60,0.5), rgba(30,50,80,0.6));
+    border: 2px solid rgba(184,230,255,0.15); border-radius: 30px; padding: 20px 16px 16px;
+    margin-bottom: 18px; box-shadow: 0 0 40px rgba(100,180,255,0.08), inset 0 0 40px rgba(100,180,255,0.03);
+  }
+  .scene-illustration {
+    width: 100%; max-width: 500px; margin: 0 auto 12px; border-radius: 20px; overflow: hidden;
+    background: linear-gradient(180deg, rgba(30,40,80,0.4), rgba(20,30,60,0.6));
+    border: 1px solid rgba(184,230,255,0.1); min-height: 160px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .scene-illustration svg { width: 100%; height: auto; display: block; }
+  .encourage-text { font-size: clamp(0.9rem, 2vw, 1.1rem); color: #b8d4e3; margin-bottom: 12px; min-height: 1.4em; font-weight: 600; }
+  .words-display { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 8px; min-height: 60px; align-items: center; }
+  .word-bubble {
+    font-family: 'Fredoka One', cursive; font-size: clamp(1.4rem, 3.5vw, 2rem);
+    background: linear-gradient(135deg, rgba(184,230,255,0.15), rgba(167,139,250,0.15));
+    border: 2px solid rgba(184,230,255,0.25); border-radius: 18px; padding: 10px 20px;
+    cursor: pointer; transition: all 0.3s ease;
+  }
+  .word-bubble:hover { background: linear-gradient(135deg, rgba(184,230,255,0.3), rgba(167,139,250,0.3)); transform: scale(1.05); box-shadow: 0 0 20px rgba(120,200,255,0.3); }
+  .word-bubble.speaking {
+    background: linear-gradient(135deg, rgba(120,200,255,0.4), rgba(167,139,250,0.4));
+    border-color: #7ec8e3; box-shadow: 0 0 25px rgba(120,200,255,0.5); animation: pulse 0.8s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+  .instruction-text { font-size: clamp(0.85rem, 2vw, 1rem); color: #8ba4b8; margin-top: 8px; }
+
+  /* BUTTONS */
+  .action-buttons { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; }
+  .read-btn {
+    font-family: 'Fredoka One', cursive; font-size: clamp(1rem, 2.5vw, 1.3rem);
+    padding: 14px 36px; border: none; border-radius: 40px; cursor: pointer;
+    background: linear-gradient(135deg, #7ec8e3, #5ba3c9); color: #fff; transition: all 0.3s;
+    box-shadow: 0 6px 20px rgba(90,163,201,0.4);
+  }
+  .read-btn:hover { transform: scale(1.06); }
+  .read-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .check-btn {
+    font-family: 'Fredoka One', cursive; font-size: clamp(1rem, 2.5vw, 1.2rem);
+    padding: 14px 30px; border: none; border-radius: 40px; cursor: pointer; color: #fff; transition: all 0.3s; display: none;
+  }
+  .check-btn:hover { transform: scale(1.06); }
+  .got-it { background: linear-gradient(135deg, #4ade80, #22c55e); box-shadow: 0 6px 20px rgba(34,197,94,0.4); }
+  .try-again { background: linear-gradient(135deg, #c084fc, #a855f7); box-shadow: 0 6px 20px rgba(168,85,247,0.4); }
+
+  /* CELEBRATION */
+  .celebration { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 100; background: rgba(10,14,42,0.85); flex-direction: column; align-items: center; justify-content: center; }
+  .celebration.show { display: flex; animation: fadeIn 0.4s ease; }
+  .celebration h2 { font-family: 'Fredoka One', cursive; font-size: clamp(2rem, 5vw, 3.5rem); background: linear-gradient(180deg, #ffd700, #ffaa00); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 15px; }
+  .celebration p { font-size: 1.2rem; color: #b8d4e3; margin-bottom: 30px; }
+  .celebration .stars-earned { font-size: 3rem; margin-bottom: 20px; }
+  .confetti-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
+  .confetti-piece { position: absolute; width: 10px; height: 10px; top: -10px; animation: confettiFall 3s ease-in forwards; }
+  @keyframes confettiFall { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
+  .level-up-banner { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 90; font-family: 'Fredoka One', cursive; font-size: clamp(1.5rem, 4vw, 2.5rem); background: linear-gradient(135deg, rgba(120,200,227,0.95), rgba(167,139,250,0.95)); padding: 25px 50px; border-radius: 25px; box-shadow: 0 0 60px rgba(120,200,255,0.6); text-align: center; }
+  .level-up-banner.show { display: block; animation: levelUpPop 0.6s ease, fadeOut 0.6s ease 1.8s forwards; }
+  @keyframes levelUpPop { 0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0; } 60% { transform: translate(-50%, -50%) scale(1.1); } 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+  .mountains { position: fixed; bottom: 0; left: 0; width: 100%; height: 100px; pointer-events: none; z-index: 0; }
+  .mountain { position: absolute; bottom: 0; width: 0; height: 0; border-left: solid transparent; border-right: solid transparent; border-bottom: solid; }
+  .m1 { left: -5%; border-left-width: 200px; border-right-width: 200px; border-bottom-width: 100px; border-bottom-color: rgba(30,50,80,0.4); }
+  .m2 { left: 20%; border-left-width: 180px; border-right-width: 160px; border-bottom-width: 80px; border-bottom-color: rgba(40,60,90,0.3); }
+  .m3 { left: 45%; border-left-width: 220px; border-right-width: 200px; border-bottom-width: 90px; border-bottom-color: rgba(35,55,85,0.35); }
+  .m4 { left: 70%; border-left-width: 190px; border-right-width: 170px; border-bottom-width: 75px; border-bottom-color: rgba(40,60,90,0.3); }
+  .m5 { left: 88%; border-left-width: 210px; border-right-width: 180px; border-bottom-width: 95px; border-bottom-color: rgba(30,50,80,0.4); }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="snowflakes" id="snowflakes"></div>
+<div class="mountains"><div class="mountain m1"></div><div class="mountain m2"></div><div class="mountain m3"></div><div class="mountain m4"></div><div class="mountain m5"></div></div>
+
+<div class="app-container">
+  <div class="title-screen" id="titleScreen">
+    <h1>Frozen Reading Adventure</h1>
+    <p class="subtitle">Read with Elsa & Anna!</p>
+    <div class="characters-row">
+      <div class="character-circle elsa-circle">&#x2744;&#xFE0F;</div>
+      <div class="character-circle anna-circle">&#x1F338;</div>
+    </div>
+    <button class="start-btn" onclick="startGame()">Let's Read!</button>
+  </div>
+
+  <div class="game-screen" id="gameScreen">
+    <div class="top-bar">
+      <div class="level-badge" id="levelBadge">Level 1</div>
+      <div class="star-count"><span>&#x2B50;</span> <span id="starCount">0</span></div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <div class="scene-container">
+      <div class="scene-illustration" id="sceneIllustration"></div>
+      <p class="encourage-text" id="encourageText">Try to sound out each word!</p>
+      <div class="words-display" id="wordsDisplay"></div>
+      <p class="instruction-text" id="instructionText">Tap a word or "Hear It" to listen</p>
+    </div>
+    <div class="action-buttons">
+      <button class="read-btn" id="hearBtn" onclick="readAllWords()">&#x1F50A; Hear It!</button>
+      <button class="check-btn got-it" id="gotItBtn" onclick="handleCorrect()">&#x2728; I Got It!</button>
+      <button class="check-btn try-again" id="tryAgainBtn" onclick="handleIncorrect()">&#x1F4AA; Try Easier</button>
+    </div>
+  </div>
+</div>
+
+<div class="level-up-banner" id="levelUpBanner"></div>
+<div class="celebration" id="celebration">
+  <div class="confetti-container" id="confettiContainer"></div>
+  <div class="stars-earned">&#x2B50; &#x2B50; &#x2B50;</div>
+  <h2>Amazing Job!</h2>
+  <p id="celebrationMsg">You're a reading star!</p>
+  <button class="start-btn" onclick="closeCelebration()">Keep Reading!</button>
+</div>
+
+<script>
+// ===== SVG SCENE ILLUSTRATIONS =====
+function getSceneSVG(index) {
+  const scenes = [
+    // 0: cat sat on a mat
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="sky0" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1a1a4e"/><stop offset="100%" stop-color="#2d3a5c"/></linearGradient></defs>
+      <rect width="500" height="200" fill="url(#sky0)"/>
+      <rect x="120" y="150" width="260" height="20" rx="5" fill="#8B6F47" opacity="0.7"/>
+      <rect x="130" y="152" width="240" height="16" rx="4" fill="#A0826D"/>
+      <ellipse cx="250" cy="130" rx="30" ry="25" fill="#F4A460"/>
+      <ellipse cx="250" cy="110" rx="18" ry="16" fill="#F4A460"/>
+      <polygon points="238,102 232,90 240,98" fill="#F4A460"/>
+      <polygon points="262,102 268,90 260,98" fill="#F4A460"/>
+      <circle cx="244" cy="108" r="2.5" fill="#2d1b69"/>
+      <circle cx="256" cy="108" r="2.5" fill="#2d1b69"/>
+      <ellipse cx="250" cy="113" rx="3" ry="2" fill="#FF9999"/>
+      <path d="M247,116 Q250,120 253,116" stroke="#2d1b69" fill="none" stroke-width="1.2"/>
+      <path d="M225,140 Q215,155 220,160" stroke="#F4A460" fill="none" stroke-width="4" stroke-linecap="round"/>
+      <text x="250" y="190" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">the cat sat on a mat</text>
+    </svg>`,
+
+    // 1: big red dog ran to me
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="500" height="200" fill="#1a2a4e"/>
+      <rect x="0" y="160" width="500" height="40" fill="#2a3a5c"/>
+      <ellipse cx="280" cy="130" rx="50" ry="30" fill="#CC3333"/>
+      <ellipse cx="320" cy="110" rx="22" ry="20" fill="#CC3333"/>
+      <circle cx="314" cy="105" r="3" fill="#fff"/>
+      <circle cx="326" cy="105" r="3" fill="#fff"/>
+      <circle cx="314" cy="105" r="1.5" fill="#1a1a4e"/>
+      <circle cx="326" cy="105" r="1.5" fill="#1a1a4e"/>
+      <ellipse cx="332" cy="112" rx="6" ry="4" fill="#1a1a4e"/>
+      <path d="M230,130 L235,160" stroke="#CC3333" stroke-width="8" stroke-linecap="round"/>
+      <path d="M250,135 L248,160" stroke="#CC3333" stroke-width="8" stroke-linecap="round"/>
+      <path d="M310,135 L315,160" stroke="#CC3333" stroke-width="8" stroke-linecap="round"/>
+      <path d="M295,135 L290,160" stroke="#CC3333" stroke-width="8" stroke-linecap="round"/>
+      <path d="M228,140 Q210,125 225,145" stroke="#CC3333" fill="none" stroke-width="5" stroke-linecap="round"/>
+      <path d="M302,96 L296,82" stroke="#CC3333" stroke-width="4" stroke-linecap="round"/>
+      <path d="M330,96 L336,82" stroke="#CC3333" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="160" cy="135" r="15" fill="#a8d8ea"/>
+      <circle cx="160" cy="125" r="10" fill="#f0d4b8"/>
+      <text x="250" y="190" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">big red dog ran to me</text>
+    </svg>`,
+
+    // 2: I see a big sun up
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <defs><radialGradient id="sunG"><stop offset="0%" stop-color="#FFE066"/><stop offset="100%" stop-color="#FFB347"/></radialGradient></defs>
+      <rect width="500" height="200" fill="#1a2a5e"/>
+      <circle cx="250" cy="70" r="50" fill="url(#sunG)"/>
+      <g stroke="#FFE066" stroke-width="3" stroke-linecap="round" opacity="0.8">
+        <line x1="250" y1="5" x2="250" y2="15"/><line x1="250" y1="125" x2="250" y2="135"/>
+        <line x1="185" y1="70" x2="175" y2="70"/><line x1="325" y1="70" x2="315" y2="70"/>
+        <line x1="200" y1="25" x2="207" y2="32"/><line x1="300" y1="25" x2="293" y2="32"/>
+        <line x1="200" y1="115" x2="207" y2="108"/><line x1="300" y1="115" x2="293" y2="108"/>
+      </g>
+      <rect x="0" y="155" width="500" height="45" fill="#2a4a3c" opacity="0.5"/>
+      <circle cx="180" cy="148" r="12" fill="#a8d8ea"/>
+      <circle cx="180" cy="138" r="8" fill="#f0d4b8"/>
+      <path d="M175,145 L172,140" stroke="#f0d4b8" stroke-width="2"/>
+      <text x="250" y="190" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">I see a big sun up</text>
+    </svg>`,
+
+    // 3: he has a pet hen
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="500" height="200" fill="#1a2a4e"/>
+      <rect x="0" y="155" width="500" height="45" fill="#3a2a1a" opacity="0.5"/>
+      <rect x="150" y="100" width="200" height="60" fill="#5a3a1a" opacity="0.4" rx="5"/>
+      <ellipse cx="290" cy="120" rx="25" ry="22" fill="#F5DEB3"/>
+      <ellipse cx="300" cy="105" rx="12" ry="11" fill="#F5DEB3"/>
+      <circle cx="303" cy="102" r="2" fill="#1a1a4e"/>
+      <polygon points="310,105 320,103 310,108" fill="#FF6633"/>
+      <polygon points="295,92 300,80 305,92" fill="#CC3333"/>
+      <path d="M270,140 L275,155" stroke="#FF6633" stroke-width="3"/>
+      <path d="M300,140 L295,155" stroke="#FF6633" stroke-width="3"/>
+      <ellipse cx="265" cy="132" rx="4" ry="8" fill="#F5DEB3" transform="rotate(-15 265 132)"/>
+      <ellipse cx="210" cy="138" rx="10" ry="8" fill="#F5DEB3" opacity="0.8"/>
+      <ellipse cx="230" cy="140" rx="10" ry="8" fill="#F5DEB3" opacity="0.8"/>
+      <text x="250" y="190" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">he has a pet hen</text>
+    </svg>`,
+
+    // 4: we can run and hop
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="500" height="200" fill="#1a2a5e"/>
+      <rect x="0" y="150" width="500" height="50" fill="#2a4a3c" opacity="0.5"/>
+      <circle cx="180" cy="120" r="14" fill="#a8d8ea"/><circle cx="180" cy="108" r="10" fill="#f0d4b8"/>
+      <line x1="180" y1="134" x2="170" y2="150" stroke="#a8d8ea" stroke-width="4" stroke-linecap="round"/>
+      <line x1="180" y1="134" x2="192" y2="148" stroke="#a8d8ea" stroke-width="4" stroke-linecap="round"/>
+      <line x1="180" y1="125" x2="168" y2="118" stroke="#a8d8ea" stroke-width="3" stroke-linecap="round"/>
+      <line x1="180" y1="125" x2="195" y2="115" stroke="#a8d8ea" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="310" cy="110" r="14" fill="#e8a0bf"/><circle cx="310" cy="98" r="10" fill="#f0d4b8"/>
+      <line x1="310" y1="124" x2="300" y2="148" stroke="#e8a0bf" stroke-width="4" stroke-linecap="round"/>
+      <line x1="310" y1="124" x2="322" y2="140" stroke="#e8a0bf" stroke-width="4" stroke-linecap="round"/>
+      <line x1="310" y1="115" x2="298" y2="105" stroke="#e8a0bf" stroke-width="3" stroke-linecap="round"/>
+      <line x1="310" y1="115" x2="325" y2="102" stroke="#e8a0bf" stroke-width="3" stroke-linecap="round"/>
+      <text x="250" y="190" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">we can run and hop</text>
+    </svg>`,
+
+    // 5: the frog jump in the pond
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="500" height="200" fill="#1a2a4e"/>
+      <ellipse cx="250" cy="165" rx="180" ry="30" fill="#1a5a7a" opacity="0.7"/>
+      <ellipse cx="250" cy="160" rx="170" ry="25" fill="#2a7a9a" opacity="0.5"/>
+      <ellipse cx="260" cy="120" rx="22" ry="18" fill="#4CAF50"/>
+      <ellipse cx="260" cy="108" rx="16" ry="12" fill="#4CAF50"/>
+      <circle cx="253" cy="103" r="4" fill="#fff"/><circle cx="267" cy="103" r="4" fill="#fff"/>
+      <circle cx="254" cy="103" r="2" fill="#1a1a4e"/><circle cx="268" cy="103" r="2" fill="#1a1a4e"/>
+      <path d="M256,112 Q260,116 264,112" stroke="#2d5a2d" fill="none" stroke-width="1.5"/>
+      <path d="M240,130 Q230,150 235,155" stroke="#4CAF50" stroke-width="5" stroke-linecap="round"/>
+      <path d="M278,130 Q290,150 285,155" stroke="#4CAF50" stroke-width="5" stroke-linecap="round"/>
+      <ellipse cx="200" cy="155" rx="8" ry="3" fill="#6ab06a" opacity="0.6"/>
+      <ellipse cx="310" cy="158" rx="10" ry="3" fill="#6ab06a" opacity="0.6"/>
+      <text x="250" y="195" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">the frog jump in the pond</text>
+    </svg>`,
+
+    // 6: she went down the hill fast
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="500" height="200" fill="#1a2a5e"/>
+      <polygon points="80,180 350,50 500,180" fill="#4a6a8a" opacity="0.5"/>
+      <polygon points="80,180 350,55 500,180" fill="#5a7a9a" opacity="0.3"/>
+      <circle cx="300" cy="90" r="12" fill="#e8a0bf"/><circle cx="300" cy="80" r="9" fill="#f0d4b8"/>
+      <line x1="300" y1="102" x2="310" y2="115" stroke="#e8a0bf" stroke-width="3" stroke-linecap="round"/>
+      <line x1="300" y1="102" x2="290" y2="118" stroke="#e8a0bf" stroke-width="3" stroke-linecap="round"/>
+      <line x1="305" y1="95" x2="315" y2="85" stroke="#e8a0bf" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M315,85 L325,82 L320,90" stroke="none" fill="#e8a0bf" opacity="0.6"/>
+      <line x1="285" y1="80" x2="275" y2="78" stroke="#a0522d" stroke-width="2"/>
+      <text x="250" y="195" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">she went down the hill fast</text>
+    </svg>`,
+
+    // 7: Elsa made snow with her hand
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="500" height="200" fill="#0a1a3e"/>
+      <circle cx="220" cy="100" r="16" fill="#a8d8ea"/><circle cx="220" cy="86" r="12" fill="#f0d4b8"/>
+      <line x1="220" y1="116" x2="210" y2="140" stroke="#a8d8ea" stroke-width="4" stroke-linecap="round"/>
+      <line x1="220" y1="116" x2="230" y2="140" stroke="#a8d8ea" stroke-width="4" stroke-linecap="round"/>
+      <line x1="220" y1="105" x2="250" y2="90" stroke="#f0d4b8" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="260" cy="85" r="8" fill="#b8e6ff" opacity="0.6"/>
+      <g fill="#fff" opacity="0.8" font-size="16" font-family="serif">
+        <text x="275" y="70">&#x2744;</text><text x="295" y="90">&#x2744;</text>
+        <text x="310" y="60">&#x2744;</text><text x="330" y="80">&#x2744;</text>
+        <text x="285" y="110">&#x2744;</text><text x="320" y="105">&#x2744;</text>
+        <text x="350" y="70">&#x2744;</text>
+      </g>
+      <path d="M210,80 Q215,72 220,78" stroke="#7ec8e3" fill="none" stroke-width="2"/>
+      <rect x="0" y="160" width="500" height="40" fill="#cce6ff" opacity="0.15"/>
+      <text x="250" y="190" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">Elsa made snow with her hand</text>
+    </svg>`,
+
+    // 8: Anna likes warm hugs a lot
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="500" height="200" fill="#1a2a4e"/>
+      <circle cx="230" cy="95" r="16" fill="#e8a0bf"/><circle cx="230" cy="81" r="12" fill="#f0d4b8"/>
+      <circle cx="270" cy="100" r="18" fill="#fff" opacity="0.9"/>
+      <circle cx="270" cy="82" r="12" fill="#fff" opacity="0.9"/>
+      <circle cx="270" cy="65" r="8" fill="#fff" opacity="0.9"/>
+      <circle cx="264" cy="63" r="2" fill="#1a1a4e"/><circle cx="276" cy="63" r="2" fill="#1a1a4e"/>
+      <polygon points="270,67 274,73 266,73" fill="#FF6633"/>
+      <line x1="254" y1="90" x2="240" y2="100" stroke="#8B4513" stroke-width="3" stroke-linecap="round"/>
+      <line x1="286" y1="90" x2="295" y2="100" stroke="#8B4513" stroke-width="3" stroke-linecap="round"/>
+      <path d="M240,100 Q250,105 250,95" stroke="#f0d4b8" stroke-width="3" stroke-linecap="round" fill="none"/>
+      <g fill="#FF6B9D" opacity="0.5">
+        <text x="200" y="60" font-size="18">&#x2764;</text>
+        <text x="300" y="50" font-size="14">&#x2764;</text>
+        <text x="320" y="75" font-size="10">&#x2764;</text>
+      </g>
+      <rect x="0" y="155" width="500" height="45" fill="#2a3a5c" opacity="0.4"/>
+      <text x="250" y="190" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">Anna likes warm hugs a lot</text>
+    </svg>`,
+
+    // 9: let us play in the cold
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="500" height="200" fill="#0a1a3e"/>
+      <rect x="0" y="140" width="500" height="60" fill="#cce6ff" opacity="0.2"/>
+      <circle cx="180" cy="125" r="20" fill="#cce6ff" opacity="0.5"/>
+      <circle cx="180" cy="108" r="14" fill="#cce6ff" opacity="0.5"/>
+      <circle cx="180" cy="96" r="8" fill="#cce6ff" opacity="0.5"/>
+      <circle cx="310" cy="128" r="22" fill="#cce6ff" opacity="0.5"/>
+      <circle cx="310" cy="108" r="15" fill="#cce6ff" opacity="0.5"/>
+      <circle cx="310" cy="96" r="9" fill="#cce6ff" opacity="0.5"/>
+      <circle cx="250" cy="115" r="12" fill="#a8d8ea"/><circle cx="250" cy="105" r="9" fill="#f0d4b8"/>
+      <line x1="250" y1="127" x2="242" y2="142" stroke="#a8d8ea" stroke-width="3"/>
+      <line x1="250" y1="127" x2="258" y2="142" stroke="#a8d8ea" stroke-width="3"/>
+      <g fill="#fff" opacity="0.6" font-size="12" font-family="serif">
+        <text x="120" y="60">&#x2744;</text><text x="350" y="50">&#x2744;</text>
+        <text x="420" y="80">&#x2744;</text><text x="80" y="90">&#x2744;</text>
+      </g>
+      <text x="250" y="190" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">let us play in the cold</text>
+    </svg>`,
+
+    // 10: the fish swim in the blue lake
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="500" height="200" fill="#0a2a5e"/>
+      <rect x="0" y="60" width="500" height="140" fill="#1a5a8a" opacity="0.5"/>
+      <ellipse cx="200" cy="110" rx="30" ry="16" fill="#FF6B35"/>
+      <polygon points="170,110 155,98 155,122" fill="#FF6B35"/>
+      <circle cx="215" cy="107" r="3" fill="#fff"/><circle cx="216" cy="107" r="1.5" fill="#1a1a4e"/>
+      <polygon points="200,95 205,100 195,100" fill="#FF8C00" opacity="0.7"/>
+      <ellipse cx="330" cy="140" rx="25" ry="13" fill="#4FC3F7"/>
+      <polygon points="305,140 293,130 293,150" fill="#4FC3F7"/>
+      <circle cx="342" cy="137" r="2.5" fill="#fff"/><circle cx="343" cy="137" r="1.2" fill="#1a1a4e"/>
+      <g fill="#fff" opacity="0.3"><circle cx="150" cy="90" r="3"/><circle cx="280" cy="120" r="2"/><circle cx="380" cy="100" r="3"/><circle cx="120" cy="150" r="2"/></g>
+      <path d="M0,60 Q60,50 120,60 Q180,70 250,58 Q320,48 400,62 Q450,68 500,58" stroke="#6ab0e6" fill="none" stroke-width="2" opacity="0.4"/>
+      <text x="250" y="190" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">the fish swim in the blue lake</text>
+    </svg>`,
+
+    // 11: Elsa sang a song about ice
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="500" height="200" fill="#0a1a4e"/>
+      <circle cx="200" cy="105" r="18" fill="#a8d8ea"/><circle cx="200" cy="88" r="14" fill="#f0d4b8"/>
+      <path d="M192,82 Q200,76 208,82" stroke="#7ec8e3" fill="none" stroke-width="2"/>
+      <ellipse cx="200" cy="95" rx="3" ry="4" fill="#1a1a4e"/>
+      <line x1="200" y1="123" x2="190" y2="150" stroke="#a8d8ea" stroke-width="4"/><line x1="200" y1="123" x2="210" y2="150" stroke="#a8d8ea" stroke-width="4"/>
+      <g fill="#7ec8e3" opacity="0.7" font-size="18">
+        <text x="240" y="70">&#x266A;</text><text x="270" y="55">&#x266B;</text><text x="300" y="75">&#x266A;</text>
+        <text x="260" y="95">&#x266B;</text><text x="330" y="60">&#x266A;</text>
+      </g>
+      <g fill="#b8e6ff" opacity="0.5" font-size="14" font-family="serif">
+        <text x="340" y="90">&#x2744;</text><text x="370" y="70">&#x2744;</text><text x="360" y="110">&#x2744;</text>
+      </g>
+      <rect x="0" y="160" width="500" height="40" fill="#1a3a6a" opacity="0.3"/>
+      <text x="250" y="190" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">Elsa sang a song about ice</text>
+    </svg>`,
+
+    // 12: Anna found a path through woods
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="500" height="200" fill="#0a1a2e"/>
+      <rect x="0" y="140" width="500" height="60" fill="#1a3a2a" opacity="0.6"/>
+      <rect x="80" y="50" width="20" height="110" fill="#5a3a2a"/><ellipse cx="90" cy="50" rx="35" ry="30" fill="#2d6a3a" opacity="0.8"/>
+      <rect x="170" y="70" width="16" height="90" fill="#5a3a2a"/><ellipse cx="178" cy="70" rx="30" ry="25" fill="#2d6a3a" opacity="0.7"/>
+      <rect x="350" y="55" width="18" height="105" fill="#5a3a2a"/><ellipse cx="359" cy="55" rx="32" ry="28" fill="#2d6a3a" opacity="0.8"/>
+      <rect x="420" y="75" width="15" height="85" fill="#5a3a2a"/><ellipse cx="427" cy="75" rx="28" ry="24" fill="#2d6a3a" opacity="0.7"/>
+      <path d="M200,180 Q250,130 300,180" fill="#3a2a1a" opacity="0.4"/>
+      <circle cx="260" cy="125" r="14" fill="#e8a0bf"/><circle cx="260" cy="113" r="10" fill="#f0d4b8"/>
+      <line x1="260" y1="139" x2="253" y2="155" stroke="#e8a0bf" stroke-width="3"/>
+      <line x1="260" y1="139" x2="267" y2="155" stroke="#e8a0bf" stroke-width="3"/>
+      <text x="250" y="195" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">Anna found a path through woods</text>
+    </svg>`,
+
+    // 13: they built a castle of snow
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="500" height="200" fill="#0a1a3e"/>
+      <rect x="0" y="150" width="500" height="50" fill="#cce6ff" opacity="0.15"/>
+      <rect x="180" y="80" width="140" height="70" fill="#ddeeff" opacity="0.7" rx="3"/>
+      <rect x="200" y="60" width="20" height="25" fill="#ddeeff" opacity="0.7"/>
+      <rect x="280" y="60" width="20" height="25" fill="#ddeeff" opacity="0.7"/>
+      <polygon points="210,60 210,45 220,50" fill="#b8e6ff" opacity="0.5"/>
+      <polygon points="290,60 290,45 300,50" fill="#b8e6ff" opacity="0.5"/>
+      <rect x="230" y="110" width="40" height="40" fill="#7ab8d4" opacity="0.5" rx="3"/>
+      <rect x="195" y="90" width="18" height="15" fill="#7ab8d4" opacity="0.4" rx="2"/>
+      <rect x="290" y="90" width="18" height="15" fill="#7ab8d4" opacity="0.4" rx="2"/>
+      <g fill="#fff" opacity="0.5" font-size="10" font-family="serif">
+        <text x="140" y="60">&#x2744;</text><text x="360" y="50">&#x2744;</text><text x="250" y="35">&#x2744;</text>
+      </g>
+      <text x="250" y="190" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">they built a castle of snow</text>
+    </svg>`,
+
+    // 14: Olaf loves the warm summer days
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <defs><radialGradient id="sun14"><stop offset="0%" stop-color="#FFE066"/><stop offset="100%" stop-color="#FFB347"/></radialGradient></defs>
+      <rect width="500" height="200" fill="#2a4a7e"/>
+      <circle cx="400" cy="40" r="30" fill="url(#sun14)"/>
+      <rect x="0" y="150" width="500" height="50" fill="#4a8a4a" opacity="0.4"/>
+      <circle cx="250" cy="130" r="22" fill="#fff" opacity="0.9"/>
+      <circle cx="250" cy="108" r="16" fill="#fff" opacity="0.9"/>
+      <circle cx="250" cy="88" r="10" fill="#fff" opacity="0.9"/>
+      <circle cx="245" cy="85" r="2" fill="#1a1a4e"/><circle cx="255" cy="85" r="2" fill="#1a1a4e"/>
+      <polygon points="250,89 258,92 250,93" fill="#FF6633"/>
+      <path d="M243,96 Q250,100 257,96" stroke="#1a1a4e" fill="none" stroke-width="1.2"/>
+      <circle cx="246" cy="118" r="2" fill="#1a1a4e"/><circle cx="254" cy="118" r="2" fill="#1a1a4e"/>
+      <line x1="234" y1="108" x2="215" y2="100" stroke="#8B4513" stroke-width="3" stroke-linecap="round"/>
+      <line x1="266" y1="108" x2="285" y2="100" stroke="#8B4513" stroke-width="3" stroke-linecap="round"/>
+      <text x="250" y="190" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">Olaf loves the warm summer days</text>
+    </svg>`,
+
+    // 15: the brave queen rode her horse
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="500" height="200" fill="#1a1a4e"/>
+      <rect x="0" y="150" width="500" height="50" fill="#2a3a5c" opacity="0.5"/>
+      <ellipse cx="280" cy="120" rx="45" ry="25" fill="#8B6F47"/>
+      <rect x="265" y="95" width="8" height="30" fill="#8B6F47"/>
+      <ellipse cx="310" cy="95" rx="15" ry="12" fill="#8B6F47"/>
+      <circle cx="318" cy="92" r="2" fill="#1a1a4e"/>
+      <line x1="240" y1="140" x2="235" y2="155" stroke="#8B6F47" stroke-width="6" stroke-linecap="round"/>
+      <line x1="255" y1="140" x2="252" y2="155" stroke="#8B6F47" stroke-width="6" stroke-linecap="round"/>
+      <line x1="305" y1="140" x2="310" y2="155" stroke="#8B6F47" stroke-width="6" stroke-linecap="round"/>
+      <line x1="315" y1="138" x2="322" y2="155" stroke="#8B6F47" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="270" cy="85" r="10" fill="#f0d4b8"/>
+      <polygon points="262,78 270,68 278,78" fill="#FFD700" opacity="0.8"/>
+      <line x1="270" y1="95" x2="270" y2="110" stroke="#a8d8ea" stroke-width="3"/>
+      <text x="250" y="190" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">the brave queen rode her horse</text>
+    </svg>`,
+
+    // 16: Elsa wore a blue sparkle cape
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="500" height="200" fill="#0a1a4e"/>
+      <circle cx="250" cy="80" r="16" fill="#f0d4b8"/>
+      <path d="M234,80 Q240,72 250,75 Q260,72 266,80" stroke="#b8e6ff" fill="none" stroke-width="2"/>
+      <polygon points="234,90 250,160 266,90" fill="#4a8ae6" opacity="0.7"/>
+      <polygon points="228,92 200,170 250,160" fill="#3a6ac6" opacity="0.5"/>
+      <polygon points="272,92 300,170 250,160" fill="#3a6ac6" opacity="0.5"/>
+      <g fill="#fff" opacity="0.7">
+        <circle cx="240" cy="110" r="1.5"/><circle cx="260" cy="120" r="1.5"/>
+        <circle cx="245" cy="135" r="1.5"/><circle cx="255" cy="100" r="1.5"/>
+        <circle cx="235" cy="125" r="1"/><circle cx="265" cy="140" r="1"/>
+        <circle cx="225" cy="145" r="1.5"/><circle cx="275" cy="130" r="1"/>
+      </g>
+      <g fill="#b8e6ff" opacity="0.5" font-size="10" font-family="serif">
+        <text x="180" y="70">&#x2728;</text><text x="310" y="80">&#x2728;</text>
+        <text x="160" y="110">&#x2728;</text><text x="330" y="100">&#x2728;</text>
+      </g>
+      <text x="250" y="190" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">Elsa wore a blue sparkle cape</text>
+    </svg>`,
+
+    // 17: ice cream makes a nice treat
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="500" height="200" fill="#1a2a5e"/>
+      <polygon points="230,170 250,100 270,170" fill="#D4A574"/>
+      <circle cx="240" cy="100" r="18" fill="#FFB6C1"/>
+      <circle cx="260" cy="100" r="18" fill="#87CEEB"/>
+      <circle cx="250" cy="85" r="16" fill="#F5DEB3"/>
+      <circle cx="250" cy="75" r="4" fill="#CC3333"/>
+      <g fill="#fff" opacity="0.5"><circle cx="235" cy="95" r="2"/><circle cx="255" cy="95" r="2"/><circle cx="245" cy="82" r="1.5"/></g>
+      <g fill="#FFB6C1" opacity="0.3"><circle cx="180" cy="80" r="8"/><circle cx="320" cy="90" r="10"/><circle cx="350" cy="70" r="6"/></g>
+      <text x="250" y="190" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">ice cream makes a nice treat</text>
+    </svg>`,
+
+    // 18: Anna chose the green stone ring
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="500" height="200" fill="#1a1a4e"/>
+      <circle cx="250" cy="110" r="40" fill="none" stroke="#FFD700" stroke-width="8"/>
+      <circle cx="250" cy="110" r="40" fill="none" stroke="#FFF8DC" stroke-width="3" opacity="0.3"/>
+      <ellipse cx="250" cy="72" rx="16" ry="14" fill="#2ecc71"/>
+      <ellipse cx="250" cy="72" rx="10" ry="8" fill="#27ae60" opacity="0.6"/>
+      <circle cx="247" cy="69" r="3" fill="#fff" opacity="0.5"/>
+      <g fill="#FFD700" opacity="0.3"><circle cx="180" cy="60" r="2"/><circle cx="320" cy="80" r="2"/><circle cx="200" cy="140" r="1.5"/><circle cx="300" cy="150" r="1.5"/></g>
+      <text x="250" y="190" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">Anna chose the green stone ring</text>
+    </svg>`,
+
+    // 19: the white dove flew over home
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="500" height="200" fill="#1a2a5e"/>
+      <ellipse cx="250" cy="70" rx="25" ry="15" fill="#fff" opacity="0.9"/>
+      <ellipse cx="265" cy="65" rx="10" ry="8" fill="#fff" opacity="0.9"/>
+      <circle cx="270" cy="62" r="1.5" fill="#1a1a4e"/>
+      <polygon points="276,64 284,62 276,67" fill="#FFB347"/>
+      <path d="M235,62 Q220,40 240,55" fill="#fff" opacity="0.8"/>
+      <path d="M240,60 Q225,38 245,52" fill="#fff" opacity="0.8"/>
+      <path d="M258,78 Q275,95 260,82" fill="#fff" opacity="0.8"/>
+      <polygon points="200,140 250,100 300,140" fill="#6a4a3a" opacity="0.7"/>
+      <rect x="215" y="140" width="70" height="40" fill="#5a3a2a" opacity="0.7"/>
+      <rect x="240" y="150" width="20" height="30" fill="#3a2a1a" opacity="0.6"/>
+      <rect x="225" y="150" width="10" height="10" fill="#7ab8d4" opacity="0.4"/>
+      <rect x="265" y="150" width="10" height="10" fill="#7ab8d4" opacity="0.4"/>
+      <text x="250" y="195" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">the white dove flew over home</text>
+    </svg>`,
+
+    // 20: the princess danced under the moonlight
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="500" height="200" fill="#0a0e2a"/>
+      <circle cx="380" cy="40" r="30" fill="#F0E68C" opacity="0.8"/>
+      <circle cx="370" cy="35" r="28" fill="#0a0e2a"/>
+      <circle cx="250" cy="95" r="14" fill="#f0d4b8"/>
+      <polygon points="240,75 250,62 260,75" fill="#FFD700" opacity="0.6"/>
+      <polygon points="235,108 250,170 265,108" fill="#c9a7eb" opacity="0.7"/>
+      <polygon points="230,115 210,160 250,170" fill="#a78bfa" opacity="0.5"/>
+      <polygon points="270,115 290,160 250,170" fill="#a78bfa" opacity="0.5"/>
+      <line x1="235" y1="105" x2="215" y2="95" stroke="#f0d4b8" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="265" y1="105" x2="285" y2="90" stroke="#f0d4b8" stroke-width="2.5" stroke-linecap="round"/>
+      <g fill="#F0E68C" opacity="0.3"><circle cx="150" cy="30" r="1"/><circle cx="100" cy="60" r="1.5"/><circle cx="200" cy="20" r="1"/><circle cx="450" cy="80" r="1"/><circle cx="50" cy="40" r="1.5"/></g>
+      <rect x="0" y="165" width="500" height="35" fill="#1a2a4a" opacity="0.4"/>
+      <text x="250" y="195" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">the princess danced under the moonlight</text>
+    </svg>`,
+
+    // 21: Elsa created a frozen palace
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="500" height="200" fill="#0a1a4e"/>
+      <rect x="160" y="70" width="180" height="90" fill="#b8e6ff" opacity="0.25" rx="3"/>
+      <rect x="230" y="40" width="40" height="35" fill="#b8e6ff" opacity="0.25"/>
+      <polygon points="250,20 230,40 270,40" fill="#7ec8e3" opacity="0.4"/>
+      <rect x="180" y="50" width="25" height="25" fill="#b8e6ff" opacity="0.2"/>
+      <rect x="295" y="50" width="25" height="25" fill="#b8e6ff" opacity="0.2"/>
+      <polygon points="192,30 180,50 205,50" fill="#7ec8e3" opacity="0.3"/>
+      <polygon points="307,30 295,50 320,50" fill="#7ec8e3" opacity="0.3"/>
+      <rect x="225" y="120" width="50" height="40" fill="#7ec8e3" opacity="0.3" rx="3"/>
+      <rect x="185" y="90" width="20" height="20" fill="#7ec8e3" opacity="0.2" rx="2"/>
+      <rect x="295" y="90" width="20" height="20" fill="#7ec8e3" opacity="0.2" rx="2"/>
+      <circle cx="120" cy="110" r="14" fill="#a8d8ea"/><circle cx="120" cy="98" r="10" fill="#f0d4b8"/>
+      <line x1="120" y1="124" x2="140" y2="110" stroke="#f0d4b8" stroke-width="2.5" stroke-linecap="round"/>
+      <g fill="#fff" opacity="0.4" font-size="10" font-family="serif">
+        <text x="135" y="95">&#x2728;</text><text x="145" y="108">&#x2728;</text>
+      </g>
+      <text x="250" y="190" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">Elsa created a frozen palace</text>
+    </svg>`,
+
+    // 22: Anna traveled across the mountain
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="500" height="200" fill="#0a1a3e"/>
+      <polygon points="100,180 200,50 300,180" fill="#4a6a8a" opacity="0.6"/>
+      <polygon points="200,180 340,30 480,180" fill="#3a5a7a" opacity="0.5"/>
+      <polygon points="200,55 195,50 200,42 205,50" fill="#fff" opacity="0.5"/>
+      <polygon points="340,35 335,30 340,22 345,30" fill="#fff" opacity="0.5"/>
+      <circle cx="170" cy="130" r="12" fill="#e8a0bf"/><circle cx="170" cy="120" r="9" fill="#f0d4b8"/>
+      <line x1="170" y1="142" x2="163" y2="158" stroke="#e8a0bf" stroke-width="3"/>
+      <line x1="170" y1="142" x2="177" y2="158" stroke="#e8a0bf" stroke-width="3"/>
+      <path d="M130,170 Q170,140 210,170" stroke="#8a6a4a" fill="none" stroke-width="2" opacity="0.4"/>
+      <text x="250" y="195" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">Anna traveled across the mountain</text>
+    </svg>`,
+
+    // 23: the kingdom loved their sister queens
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="500" height="200" fill="#0a1a3e"/>
+      <rect x="180" y="60" width="140" height="100" fill="#4a3a6a" opacity="0.5" rx="3"/>
+      <polygon points="250,25 180,60 320,60" fill="#5a4a7a" opacity="0.5"/>
+      <rect x="230" y="120" width="40" height="40" fill="#3a2a5a" opacity="0.5" rx="2"/>
+      <rect x="195" y="80" width="20" height="25" fill="#7ab8d4" opacity="0.3" rx="2"/>
+      <rect x="285" y="80" width="20" height="25" fill="#7ab8d4" opacity="0.3" rx="2"/>
+      <circle cx="200" cy="150" r="11" fill="#a8d8ea"/><circle cx="200" cy="140" r="8" fill="#f0d4b8"/>
+      <polygon points="193,135 200,128 207,135" fill="#7ec8e3" opacity="0.6"/>
+      <circle cx="300" cy="150" r="11" fill="#e8a0bf"/><circle cx="300" cy="140" r="8" fill="#f0d4b8"/>
+      <polygon points="293,135 300,128 307,135" fill="#c084fc" opacity="0.6"/>
+      <polygon points="245,25 250,15 255,25" fill="#FFD700" opacity="0.6"/>
+      <text x="250" y="195" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">the kingdom loved their sister queens</text>
+    </svg>`,
+
+    // 24: snowflakes sparkled in the winter sky
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="500" height="200" fill="#0a0e2a"/>
+      <g fill="#fff" opacity="0.9" font-size="24" font-family="serif">
+        <text x="80" y="50">&#x2744;</text><text x="200" y="40">&#x2744;</text><text x="350" y="55">&#x2744;</text>
+        <text x="130" y="100">&#x2744;</text><text x="280" y="90">&#x2744;</text><text x="420" y="45">&#x2744;</text>
+        <text x="60" y="140">&#x2744;</text><text x="250" y="130">&#x2744;</text><text x="400" y="120">&#x2744;</text>
+      </g>
+      <g fill="#b8e6ff" opacity="0.5" font-size="16" font-family="serif">
+        <text x="160" y="70">&#x2744;</text><text x="310" y="110">&#x2744;</text><text x="440" y="90">&#x2744;</text>
+        <text x="40" y="90">&#x2744;</text><text x="180" y="150">&#x2744;</text><text x="350" y="150">&#x2744;</text>
+      </g>
+      <g fill="#FFD700" opacity="0.4"><circle cx="100" cy="25" r="1.5"/><circle cx="300" cy="15" r="1.5"/><circle cx="460" cy="30" r="1.5"/><circle cx="50" cy="55" r="1"/><circle cx="480" cy="70" r="1"/></g>
+      <rect x="0" y="165" width="500" height="35" fill="#1a2a4a" opacity="0.3"/>
+      <text x="250" y="190" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">snowflakes sparkled in the winter sky</text>
+    </svg>`,
+
+    // 25: the enchanted forest whispered ancient secrets
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="500" height="200" fill="#0a1020"/>
+      <rect x="0" y="140" width="500" height="60" fill="#1a2a1a" opacity="0.6"/>
+      <rect x="60" y="40" width="22" height="120" fill="#3a2a1a"/><ellipse cx="71" cy="40" rx="38" ry="32" fill="#1a4a2a" opacity="0.8"/>
+      <rect x="150" y="55" width="18" height="105" fill="#3a2a1a"/><ellipse cx="159" cy="55" rx="32" ry="28" fill="#1a4a2a" opacity="0.7"/>
+      <rect x="300" y="45" width="20" height="115" fill="#3a2a1a"/><ellipse cx="310" cy="45" rx="35" ry="30" fill="#1a4a2a" opacity="0.8"/>
+      <rect x="400" y="60" width="17" height="100" fill="#3a2a1a"/><ellipse cx="408" cy="60" rx="30" ry="26" fill="#1a4a2a" opacity="0.7"/>
+      <g fill="#4aff8a" opacity="0.15"><circle cx="80" cy="70" r="20"/><circle cx="170" cy="80" r="15"/><circle cx="320" cy="65" r="18"/><circle cx="420" cy="75" r="14"/></g>
+      <g fill="#7aff7a" opacity="0.3" font-size="8"><text x="90" y="95">&#x2728;</text><text x="230" y="80">&#x2728;</text><text x="360" y="90">&#x2728;</text><text x="200" y="120">&#x2728;</text></g>
+      <text x="250" y="190" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">the enchanted forest whispered ancient secrets</text>
+    </svg>`,
+
+    // 26: Elsa discovered her magical frozen power
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="500" height="200" fill="#0a0e2a"/>
+      <circle cx="250" cy="100" r="16" fill="#a8d8ea"/><circle cx="250" cy="86" r="12" fill="#f0d4b8"/>
+      <path d="M242,80 Q250,74 258,80" stroke="#b8e6ff" fill="none" stroke-width="2"/>
+      <line x1="250" y1="116" x2="240" y2="145" stroke="#a8d8ea" stroke-width="4"/><line x1="250" y1="116" x2="260" y2="145" stroke="#a8d8ea" stroke-width="4"/>
+      <line x1="235" y1="105" x2="210" y2="90" stroke="#f0d4b8" stroke-width="3" stroke-linecap="round"/>
+      <line x1="265" y1="105" x2="290" y2="90" stroke="#f0d4b8" stroke-width="3" stroke-linecap="round"/>
+      <g opacity="0.7">
+        <circle cx="200" cy="80" r="15" fill="none" stroke="#7ec8e3" stroke-width="2"/><circle cx="200" cy="80" r="8" fill="#7ec8e3" opacity="0.2"/>
+        <circle cx="300" cy="80" r="15" fill="none" stroke="#a78bfa" stroke-width="2"/><circle cx="300" cy="80" r="8" fill="#a78bfa" opacity="0.2"/>
+      </g>
+      <g fill="#b8e6ff" opacity="0.6" font-size="14" font-family="serif">
+        <text x="160" y="60">&#x2744;</text><text x="320" y="55">&#x2744;</text>
+        <text x="140" y="100">&#x2728;</text><text x="340" y="95">&#x2728;</text>
+        <text x="180" y="140">&#x2744;</text><text x="300" y="135">&#x2744;</text>
+      </g>
+      <text x="250" y="190" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">Elsa discovered her magical frozen power</text>
+    </svg>`,
+
+    // 27: together they conquered every fearful challenge
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="500" height="200" fill="#0a1a3e"/>
+      <polygon points="150,180 250,40 350,180" fill="#4a5a7a" opacity="0.5"/>
+      <circle cx="220" cy="100" r="14" fill="#a8d8ea"/><circle cx="220" cy="88" r="10" fill="#f0d4b8"/>
+      <polygon points="213,82 220,74 227,82" fill="#7ec8e3" opacity="0.5"/>
+      <circle cx="280" cy="100" r="14" fill="#e8a0bf"/><circle cx="280" cy="88" r="10" fill="#f0d4b8"/>
+      <polygon points="273,82 280,74 287,82" fill="#c084fc" opacity="0.5"/>
+      <line x1="220" y1="114" x2="213" y2="130" stroke="#a8d8ea" stroke-width="3"/>
+      <line x1="220" y1="114" x2="227" y2="130" stroke="#a8d8ea" stroke-width="3"/>
+      <line x1="280" y1="114" x2="273" y2="130" stroke="#e8a0bf" stroke-width="3"/>
+      <line x1="280" y1="114" x2="287" y2="130" stroke="#e8a0bf" stroke-width="3"/>
+      <line x1="234" y1="105" x2="266" y2="105" stroke="#f0d4b8" stroke-width="2.5" stroke-linecap="round"/>
+      <polygon points="250,35 245,45 255,45" fill="#FFD700" opacity="0.7"/>
+      <text x="250" y="195" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">together they conquered every fearful challenge</text>
+    </svg>`,
+
+    // 28: the beautiful northern lights shimmered above
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="500" height="200" fill="#0a0e2a"/>
+      <defs>
+        <linearGradient id="nl1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4ade80" stop-opacity="0.6"/><stop offset="100%" stop-color="#4ade80" stop-opacity="0"/></linearGradient>
+        <linearGradient id="nl2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7ec8e3" stop-opacity="0.5"/><stop offset="100%" stop-color="#7ec8e3" stop-opacity="0"/></linearGradient>
+        <linearGradient id="nl3" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a78bfa" stop-opacity="0.5"/><stop offset="100%" stop-color="#a78bfa" stop-opacity="0"/></linearGradient>
+      </defs>
+      <path d="M0,20 Q80,60 160,15 Q240,50 320,10 Q400,45 500,20 L500,120 Q400,80 320,110 Q240,80 160,115 Q80,80 0,120Z" fill="url(#nl1)"/>
+      <path d="M0,30 Q100,70 200,25 Q300,65 400,20 Q450,50 500,30 L500,110 Q450,80 400,100 Q300,70 200,105 Q100,70 0,110Z" fill="url(#nl2)"/>
+      <path d="M50,40 Q150,80 250,35 Q350,75 450,30 L450,100 Q350,65 250,95 Q150,60 50,100Z" fill="url(#nl3)"/>
+      <g fill="#fff" opacity="0.5"><circle cx="80" cy="25" r="1"/><circle cx="200" cy="15" r="1.5"/><circle cx="350" cy="20" r="1"/><circle cx="450" cy="12" r="1.5"/><circle cx="130" cy="45" r="1"/></g>
+      <polygon points="120,200 170,130 220,200" fill="#2a3a5c" opacity="0.5"/>
+      <polygon points="280,200 340,110 400,200" fill="#2a3a5c" opacity="0.5"/>
+      <text x="250" y="195" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">the beautiful northern lights shimmered above</text>
+    </svg>`,
+
+    // 29: adventure awaits beyond the crystal bridge
+    `<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="500" height="200" fill="#0a1a4e"/>
+      <path d="M80,160 Q250,80 420,160" fill="none" stroke="#b8e6ff" stroke-width="8" opacity="0.5"/>
+      <path d="M80,160 Q250,80 420,160" fill="none" stroke="#7ec8e3" stroke-width="3" opacity="0.7"/>
+      <line x1="140" y1="145" x2="140" y2="125" stroke="#b8e6ff" stroke-width="3" opacity="0.4"/>
+      <line x1="200" y1="125" x2="200" y2="105" stroke="#b8e6ff" stroke-width="3" opacity="0.4"/>
+      <line x1="250" y1="118" x2="250" y2="98" stroke="#b8e6ff" stroke-width="3" opacity="0.4"/>
+      <line x1="300" y1="125" x2="300" y2="105" stroke="#b8e6ff" stroke-width="3" opacity="0.4"/>
+      <line x1="360" y1="145" x2="360" y2="125" stroke="#b8e6ff" stroke-width="3" opacity="0.4"/>
+      <g fill="#b8e6ff" opacity="0.4"><circle cx="140" cy="123" r="3"/><circle cx="200" cy="103" r="3"/><circle cx="250" cy="96" r="3"/><circle cx="300" cy="103" r="3"/><circle cx="360" cy="123" r="3"/></g>
+      <rect x="0" y="160" width="100" height="40" fill="#2a3a5c" opacity="0.5"/>
+      <rect x="400" y="160" width="100" height="40" fill="#2a3a5c" opacity="0.5"/>
+      <g fill="#fff" opacity="0.3"><circle cx="440" cy="50" r="1.5"/><circle cx="460" cy="30" r="1"/><circle cx="420" cy="70" r="1"/></g>
+      <text x="445" y="130" fill="#FFD700" opacity="0.4" font-size="24">&#x2728;</text>
+      <text x="250" y="195" text-anchor="middle" fill="#b8d4e3" font-size="11" font-family="Nunito" opacity="0.6">adventure awaits beyond the crystal bridge</text>
+    </svg>`,
+  ];
+  return scenes[index] || scenes[0];
+}
+
+// ===== WORD LISTS BY LEVEL =====
+const wordLevels = [
+  { words: ["the", "cat", "sat", "on", "a", "mat"], label: "Simple Words" },
+  { words: ["big", "red", "dog", "ran", "to", "me"], label: "Simple Words" },
+  { words: ["I", "see", "a", "big", "sun", "up"], label: "Simple Words" },
+  { words: ["he", "has", "a", "pet", "hen"], label: "Simple Words" },
+  { words: ["we", "can", "run", "and", "hop"], label: "Simple Words" },
+  { words: ["the", "frog", "jump", "in", "the", "pond"], label: "Blend Words" },
+  { words: ["she", "went", "down", "the", "hill", "fast"], label: "Blend Words" },
+  { words: ["Elsa", "made", "snow", "with", "her", "hand"], label: "Blend Words" },
+  { words: ["Anna", "likes", "warm", "hugs", "a", "lot"], label: "Blend Words" },
+  { words: ["let", "us", "play", "in", "the", "cold"], label: "Blend Words" },
+  { words: ["the", "fish", "swim", "in", "the", "blue", "lake"], label: "Digraphs" },
+  { words: ["Elsa", "sang", "a", "song", "about", "ice"], label: "Digraphs" },
+  { words: ["Anna", "found", "a", "path", "through", "woods"], label: "Digraphs" },
+  { words: ["they", "built", "a", "castle", "of", "snow"], label: "Digraphs" },
+  { words: ["Olaf", "loves", "the", "warm", "summer", "days"], label: "Digraphs" },
+  { words: ["the", "brave", "queen", "rode", "her", "horse"], label: "Magic E" },
+  { words: ["Elsa", "wore", "a", "blue", "sparkle", "cape"], label: "Magic E" },
+  { words: ["ice", "cream", "makes", "a", "nice", "treat"], label: "Magic E" },
+  { words: ["Anna", "chose", "the", "green", "stone", "ring"], label: "Magic E" },
+  { words: ["the", "white", "dove", "flew", "over", "home"], label: "Magic E" },
+  { words: ["the", "princess", "danced", "under", "the", "moonlight"], label: "Big Words" },
+  { words: ["Elsa", "created", "a", "frozen", "palace"], label: "Big Words" },
+  { words: ["Anna", "traveled", "across", "the", "mountain"], label: "Big Words" },
+  { words: ["the", "kingdom", "loved", "their", "sister", "queens"], label: "Big Words" },
+  { words: ["snowflakes", "sparkled", "in", "the", "winter", "sky"], label: "Big Words" },
+  { words: ["the", "enchanted", "forest", "whispered", "ancient", "secrets"], label: "Challenge" },
+  { words: ["Elsa", "discovered", "her", "magical", "frozen", "power"], label: "Challenge" },
+  { words: ["together", "they", "conquered", "every", "fearful", "challenge"], label: "Challenge" },
+  { words: ["the", "beautiful", "northern", "lights", "shimmered", "above"], label: "Challenge" },
+  { words: ["adventure", "awaits", "beyond", "the", "crystal", "bridge"], label: "Challenge" },
+];
+
+// ===== STATE =====
+let currentLevel = 0;
+let stars = 0;
+let correctStreak = 0;
+let wordsPerLevel = 5;
+let femaleVoice = null;
+let speechReady = false;
+let isSpeaking = false;
+
+const encouragements = [
+  "You're doing great! Try sounding it out!",
+  "Elsa believes in you! &#x2744;&#xFE0F;",
+  "Anna says you can do it! &#x1F338;",
+  "Sound out each letter slowly!",
+  "You're becoming a great reader!",
+  "Keep going, reading star! &#x2B50;",
+  "Wonderful effort! Try the next words!",
+];
+
+// ===== SPEECH (SLOWER) =====
+function setupVoices() {
+  const voices = speechSynthesis.getVoices();
+  const preferred = ['Samantha', 'Karen', 'Victoria', 'Zira', 'Hazel', 'Google UK English Female', 'Microsoft Zira'];
+  for (const name of preferred) {
+    const v = voices.find(v => v.name.includes(name));
+    if (v) { femaleVoice = v; break; }
+  }
+  if (!femaleVoice) {
+    femaleVoice = voices.find(v => v.lang.startsWith('en') && (v.name.toLowerCase().includes('female') || v.name.includes('Fiona') || v.name.includes('Moira')))
+      || voices.find(v => v.lang.startsWith('en')) || voices[0];
+  }
+  speechReady = true;
+}
+if (speechSynthesis.onvoiceschanged !== undefined) speechSynthesis.onvoiceschanged = setupVoices;
+setupVoices();
+
+function speakText(text, rate, onEnd) {
+  speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  if (femaleVoice) utter.voice = femaleVoice;
+  utter.rate = rate;
+  utter.pitch = 1.12;
+  utter.volume = 1;
+  if (onEnd) utter.onend = onEnd;
+  speechSynthesis.speak(utter);
+}
+
+// Read words ONE AT A TIME with pauses between
+function readAllWords() {
+  if (!speechReady) setupVoices();
+  if (isSpeaking) return;
+  isSpeaking = true;
+
+  const set = wordLevels[currentLevel];
+  const bubbles = document.querySelectorAll('.word-bubble');
+  bubbles.forEach(b => b.classList.remove('speaking'));
+  document.getElementById('hearBtn').disabled = true;
+
+  let i = 0;
+  function speakNext() {
+    if (i >= set.words.length) {
+      isSpeaking = false;
+      bubbles.forEach(b => b.classList.remove('speaking'));
+      document.getElementById('gotItBtn').style.display = 'inline-block';
+      document.getElementById('tryAgainBtn').style.display = 'inline-block';
+      document.getElementById('hearBtn').disabled = false;
+      document.getElementById('instructionText').textContent = 'Did you read it right? Be honest!';
+      document.getElementById('encourageText').innerHTML = "Great listening! How did you do? &#x1F60A;";
+      return;
+    }
+    bubbles.forEach(b => b.classList.remove('speaking'));
+    if (bubbles[i]) bubbles[i].classList.add('speaking');
+
+    const utter = new SpeechSynthesisUtterance(set.words[i]);
+    if (femaleVoice) utter.voice = femaleVoice;
+    utter.rate = 0.75;
+    utter.pitch = 1.12;
+    utter.volume = 1;
+    utter.onend = () => {
+      i++;
+      setTimeout(speakNext, 350); // Pause between words
+    };
+    speechSynthesis.cancel();
+    speechSynthesis.speak(utter);
+  }
+  speakNext();
+}
+
+function speakSingleWord(word, index) {
+  if (isSpeaking) return;
+  document.querySelectorAll('.word-bubble').forEach(b => b.classList.remove('speaking'));
+  const bubble = document.getElementById('word-' + index);
+  if (bubble) bubble.classList.add('speaking');
+  speakText(word, 0.8, () => { if (bubble) bubble.classList.remove('speaking'); });
+}
+
+// ===== SNOWFLAKES =====
+function createSnowflakes() {
+  const c = document.getElementById('snowflakes');
+  const s = ['\u2744', '\u2746', '\u2745', '*'];
+  for (let i = 0; i < 25; i++) {
+    const sf = document.createElement('div');
+    sf.className = 'snowflake'; sf.textContent = s[Math.floor(Math.random() * s.length)];
+    sf.style.left = Math.random() * 100 + '%';
+    sf.style.fontSize = (0.5 + Math.random() * 1) + 'em';
+    sf.style.opacity = 0.3 + Math.random() * 0.4;
+    sf.style.animationDuration = (6 + Math.random() * 12) + 's';
+    sf.style.animationDelay = Math.random() * 10 + 's';
+    c.appendChild(sf);
+  }
+}
+createSnowflakes();
+
+// ===== GAME =====
+function getLevelNumber() { return Math.floor(currentLevel / wordsPerLevel) + 1; }
+
+function startGame() {
+  document.getElementById('titleScreen').style.display = 'none';
+  document.getElementById('gameScreen').style.display = 'block';
+  loadCurrentSet();
+}
+
+function loadCurrentSet() {
+  if (currentLevel >= wordLevels.length) { showFinalCelebration(); return; }
+  isSpeaking = false;
+  speechSynthesis.cancel();
+  const set = wordLevels[currentLevel];
+  const lvl = getLevelNumber();
+
+  document.getElementById('levelBadge').textContent = `Level ${lvl} - ${set.label}`;
+  document.getElementById('starCount').textContent = stars;
+  document.getElementById('progressFill').style.width = ((currentLevel / wordLevels.length) * 100) + '%';
+  document.getElementById('encourageText').innerHTML = encouragements[Math.floor(Math.random() * encouragements.length)];
+  document.getElementById('instructionText').textContent = 'Try sounding out the words, then tap "Hear It!" to check';
+
+  // Show illustration
+  document.getElementById('sceneIllustration').innerHTML = getSceneSVG(currentLevel);
+
+  // Show words
+  const display = document.getElementById('wordsDisplay');
+  display.innerHTML = '';
+  set.words.forEach((word, i) => {
+    const bubble = document.createElement('div');
+    bubble.className = 'word-bubble'; bubble.textContent = word; bubble.id = 'word-' + i;
+    bubble.onclick = () => speakSingleWord(word, i);
+    display.appendChild(bubble);
+  });
+
+  document.getElementById('hearBtn').style.display = 'inline-block';
+  document.getElementById('hearBtn').disabled = false;
+  document.getElementById('gotItBtn').style.display = 'none';
+  document.getElementById('tryAgainBtn').style.display = 'none';
+}
+
+function handleCorrect() {
+  stars++; correctStreak++;
+  document.getElementById('starCount').textContent = stars;
+  const prevLevel = getLevelNumber();
+  currentLevel++;
+  const newLevel = getLevelNumber();
+  if (currentLevel >= wordLevels.length) { showFinalCelebration(); return; }
+  if (newLevel > prevLevel) { showLevelUp(newLevel); correctStreak = 0; }
+  if (correctStreak > 0 && correctStreak % 3 === 0) launchConfetti(15);
+  setTimeout(() => loadCurrentSet(), newLevel > prevLevel ? 2200 : 400);
+}
+
+function handleIncorrect() {
+  correctStreak = 0;
+  if (currentLevel > 0) currentLevel = Math.max(0, currentLevel - 2);
+  document.getElementById('encourageText').innerHTML = "That's okay! Let's try some easier words! &#x1F4AA;";
+  speakText("That's okay! Let's try again!", 0.85, () => { setTimeout(() => loadCurrentSet(), 300); });
+}
+
+function showLevelUp(level) {
+  const b = document.getElementById('levelUpBanner');
+  b.innerHTML = `&#x2B50; Level ${level}! &#x2B50;<br><span style="font-size:0.6em">Amazing reading!</span>`;
+  b.className = 'level-up-banner show';
+  speakText(`Wow! Level ${level}! You're amazing!`, 0.85);
+  setTimeout(() => { b.className = 'level-up-banner'; }, 2500);
+}
+
+function showFinalCelebration() {
+  document.getElementById('gameScreen').style.display = 'none';
+  const c = document.getElementById('celebration'); c.classList.add('show');
+  document.getElementById('celebrationMsg').textContent = `You earned ${stars} stars! You're a reading champion!`;
+  launchConfetti(50);
+  speakText("You finished the whole adventure! You are a reading champion!", 0.85);
+}
+
+function closeCelebration() {
+  document.getElementById('celebration').classList.remove('show');
+  currentLevel = 0; stars = 0; correctStreak = 0;
+  document.getElementById('gameScreen').style.display = 'block';
+  loadCurrentSet();
+}
+
+function launchConfetti(count) {
+  const c = document.getElementById('confettiContainer'); c.innerHTML = '';
+  const colors = ['#7ec8e3', '#a78bfa', '#e8a0bf', '#ffd700', '#4ade80', '#fff'];
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('div'); p.className = 'confetti-piece';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.background = colors[Math.floor(Math.random() * colors.length)];
+    p.style.width = (6 + Math.random() * 8) + 'px'; p.style.height = (6 + Math.random() * 8) + 'px';
+    p.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+    p.style.animationDuration = (2 + Math.random() * 2) + 's';
+    p.style.animationDelay = Math.random() * 0.5 + 's';
+    c.appendChild(p);
+  }
+}
+</script>
+</body>
+</html>

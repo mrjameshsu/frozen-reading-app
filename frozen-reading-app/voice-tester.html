@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Princess Voice Tester</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Nunito', sans-serif; min-height: 100vh;
+    background: linear-gradient(180deg, #0a0e2a, #1a1a4e, #2d1b69);
+    color: #fff; padding: 30px 20px;
+  }
+  h1 {
+    font-family: 'Fredoka One', cursive; text-align: center;
+    font-size: clamp(1.5rem, 4vw, 2.5rem); margin-bottom: 8px;
+    background: linear-gradient(180deg, #b8e6ff, #a78bfa);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .subtitle { text-align: center; color: #8ba4b8; margin-bottom: 25px; font-size: 0.95rem; }
+
+  .controls {
+    max-width: 600px; margin: 0 auto 25px;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(184,230,255,0.15);
+    border-radius: 20px; padding: 20px;
+  }
+  .control-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .control-row:last-child { margin-bottom: 0; }
+  label { font-weight: 700; font-size: 0.85rem; color: #b8d4e3; min-width: 60px; }
+  input[type=range] { flex: 1; min-width: 120px; accent-color: #7ec8e3; }
+  .val { font-size: 0.85rem; color: #a78bfa; min-width: 35px; text-align: center; }
+  .test-phrase {
+    width: 100%; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(184,230,255,0.2);
+    background: rgba(255,255,255,0.08); color: #fff; font-family: 'Nunito', sans-serif;
+    font-size: 0.95rem; outline: none;
+  }
+  .test-phrase:focus { border-color: #7ec8e3; }
+
+  .voice-list { max-width: 600px; margin: 0 auto; }
+  .voice-card {
+    background: rgba(255,255,255,0.05); border: 1.5px solid rgba(184,230,255,0.12);
+    border-radius: 16px; padding: 14px 18px; margin-bottom: 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    transition: all 0.2s;
+  }
+  .voice-card:hover { background: rgba(184,230,255,0.08); border-color: rgba(184,230,255,0.25); }
+  .voice-card.recommended { border-color: rgba(126,200,227,0.5); background: rgba(126,200,227,0.08); }
+  .voice-info { flex: 1; min-width: 0; }
+  .voice-name { font-weight: 700; font-size: 0.95rem; color: #fff; }
+  .voice-meta { font-size: 0.78rem; color: #8ba4b8; margin-top: 2px; }
+  .rec-badge {
+    display: inline-block; font-size: 0.65rem; font-weight: 700;
+    background: linear-gradient(135deg, #7ec8e3, #a78bfa); color: #fff;
+    padding: 2px 8px; border-radius: 8px; margin-left: 6px; vertical-align: middle;
+  }
+  .play-btn {
+    font-family: 'Fredoka One', cursive; font-size: 0.85rem;
+    padding: 8px 20px; border: none; border-radius: 25px; cursor: pointer;
+    background: linear-gradient(135deg, #7ec8e3, #5ba3c9); color: #fff;
+    transition: all 0.2s; white-space: nowrap; flex-shrink: 0;
+  }
+  .play-btn:hover { transform: scale(1.05); }
+  .play-btn.playing { background: linear-gradient(135deg, #a78bfa, #7c3aed); }
+  .section-label {
+    font-family: 'Fredoka One', cursive; font-size: 1rem;
+    color: #a78bfa; margin: 20px 0 10px; padding-left: 4px;
+  }
+  .empty-msg { color: #6a7a8a; font-style: italic; padding: 10px 0; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+
+<h1>&#x1F451; Princess Voice Tester</h1>
+<p class="subtitle">Hear each voice & tune the settings before adding to your app</p>
+
+<div class="controls">
+  <div class="control-row">
+    <label>Speed</label>
+    <input type="range" id="rateSlider" min="0.3" max="1.0" step="0.05" value="0.55">
+    <span class="val" id="rateVal">0.55</span>
+  </div>
+  <div class="control-row">
+    <label>Pitch</label>
+    <input type="range" id="pitchSlider" min="0.8" max="1.5" step="0.05" value="1.12">
+    <span class="val" id="pitchVal">1.12</span>
+  </div>
+  <div class="control-row">
+    <label>Phrase</label>
+    <input type="text" class="test-phrase" id="testPhrase" value="Elsa made snow with her hand">
+  </div>
+  <div class="control-row" style="justify-content:center; margin-top:6px;">
+    <button class="play-btn" id="replayBtn" onclick="replayLast()" style="opacity:0.5; pointer-events:none;">&#x1F50A; Replay Last Voice</button>
+    <span id="lastVoiceName" style="font-size:0.8rem; color:#8ba4b8;"></span>
+  </div>
+</div>
+
+<div class="voice-list" id="voiceList"></div>
+
+<script>
+const recommendedNames = ['Samantha', 'Karen', 'Moira', 'Fiona', 'Tessa', 'Victoria',
+  'Zira', 'Hazel', 'Google UK English Female', 'Martha', 'Shelley',
+  'Microsoft Zira', 'Serena', 'Kate'];
+const princessKeywords = ['female', 'fiona', 'moira', 'samantha', 'karen', 'victoria',
+  'tessa', 'hazel', 'zira', 'martha', 'shelley', 'serena', 'kate',
+  'allison', 'ava', 'susan', 'joana', 'nicky', 'sandy', 'princess'];
+
+let allVoices = [];
+let currentPlaying = null;
+let lastVoice = null;
+
+document.getElementById('rateSlider').oninput = function() {
+  document.getElementById('rateVal').textContent = this.value;
+};
+document.getElementById('pitchSlider').oninput = function() {
+  document.getElementById('pitchVal').textContent = this.value;
+};
+
+function loadVoices() {
+  allVoices = speechSynthesis.getVoices();
+  renderVoices();
+}
+
+function isRecommended(v) {
+  return recommendedNames.some(n => v.name.includes(n));
+}
+
+function isPrincessLike(v) {
+  const lower = v.name.toLowerCase();
+  return princessKeywords.some(k => lower.includes(k));
+}
+
+function renderVoices() {
+  const container = document.getElementById('voiceList');
+  container.innerHTML = '';
+
+  // Filter to English voices only
+  const english = allVoices.filter(v => v.lang.startsWith('en'));
+
+  // Split into categories
+  const recommended = english.filter(v => isRecommended(v));
+  const princessLike = english.filter(v => !isRecommended(v) && isPrincessLike(v));
+  const others = english.filter(v => !isRecommended(v) && !isPrincessLike(v));
+
+  if (recommended.length) {
+    container.innerHTML += '<div class="section-label">&#x2728; Recommended Princess Voices</div>';
+    recommended.forEach(v => container.appendChild(createCard(v, true)));
+  }
+
+  if (princessLike.length) {
+    container.innerHTML += '<div class="section-label">&#x1F338; Other Feminine Voices</div>';
+    princessLike.forEach(v => container.appendChild(createCard(v, false)));
+  }
+
+  if (others.length) {
+    container.innerHTML += '<div class="section-label">&#x1F50A; All Other English Voices</div>';
+    others.forEach(v => container.appendChild(createCard(v, false)));
+  }
+
+  if (!english.length) {
+    container.innerHTML = '<p class="empty-msg">Loading voices... if nothing appears, try refreshing.</p>';
+  }
+}
+
+function createCard(voice, rec) {
+  const card = document.createElement('div');
+  card.className = 'voice-card' + (rec ? ' recommended' : '');
+  card.innerHTML = `
+    <div class="voice-info">
+      <div class="voice-name">${voice.name}${rec ? '<span class="rec-badge">RECOMMENDED</span>' : ''}</div>
+      <div class="voice-meta">${voice.lang} &bull; ${voice.localService ? 'Local' : 'Network'}</div>
+    </div>
+  `;
+  const btn = document.createElement('button');
+  btn.className = 'play-btn';
+  btn.textContent = '\u25B6 Play';
+  btn.onclick = () => playVoice(voice, btn);
+  card.appendChild(btn);
+  return card;
+}
+
+function playVoice(voice, btn) {
+  // Fully stop any ongoing speech
+  speechSynthesis.cancel();
+
+  // Reset previous button
+  if (currentPlaying && currentPlaying !== btn) {
+    currentPlaying.classList.remove('playing');
+    currentPlaying.textContent = '\u25B6 Play';
+  }
+
+  const text = document.getElementById('testPhrase').value || 'Elsa made snow with her hand';
+  const rate = parseFloat(document.getElementById('rateSlider').value);
+  const pitch = parseFloat(document.getElementById('pitchSlider').value);
+
+  btn.classList.add('playing');
+  btn.textContent = '... Playing';
+  currentPlaying = btn;
+  lastVoice = voice;
+  document.getElementById('replayBtn').style.opacity = '1';
+  document.getElementById('replayBtn').style.pointerEvents = 'auto';
+  document.getElementById('lastVoiceName').textContent = voice.name;
+
+  function resetBtn() {
+    btn.classList.remove('playing');
+    btn.textContent = '\u25B6 Play';
+    currentPlaying = null;
+  }
+
+  // Small delay after cancel() — some browsers need this
+  setTimeout(() => {
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.voice = voice;
+    utter.rate = rate;
+    utter.pitch = pitch;
+    utter.volume = 1;
+    utter.onend = resetBtn;
+    utter.onerror = (e) => { console.error('Speech error:', e); resetBtn(); };
+
+    speechSynthesis.speak(utter);
+
+    // Chrome bug workaround: speech can pause silently after ~15s
+    // Also catches cases where onend never fires
+    const maxWait = Math.max(15000, text.length * 500);
+    const fallback = setTimeout(() => {
+      if (currentPlaying === btn) resetBtn();
+    }, maxWait);
+    utter.onend = () => { clearTimeout(fallback); resetBtn(); };
+  }, 100);
+}
+
+function replayLast() {
+  if (!lastVoice) return;
+  const replayBtn = document.getElementById('replayBtn');
+  playVoice(lastVoice, replayBtn);
+}
+
+if (speechSynthesis.onvoiceschanged !== undefined) {
+  speechSynthesis.onvoiceschanged = loadVoices;
+}
+loadVoices();
+// Some browsers need a retry
+setTimeout(loadVoices, 500);
+</script>
+</body>
+</html>
